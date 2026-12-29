@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>林序的技术博客</title>
+<meta name="description" content="林序的个人技术博客：AI 智能体、开源工具、编程实践与科技观察。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#/" data-route="home">
+      <span class="brand-mark" aria-hidden="true">序</span>
+      <span class="brand-name">林序的技术博客</span>
+    </a>
+
+    <nav class="site-nav" id="site-nav" aria-label="主导航">
+      <a href="#/" data-route="home">首页</a>
+      <a href="#/posts" data-route="posts">全部文章</a>
+      <a href="#/about" data-route="about">关于</a>
+    </nav>
+
+    <div class="header-tools">
+      <div class="search-box">
+        <label class="visually-hidden" for="search">搜索文章</label>
+        <input id="search" type="search" placeholder="搜索标题、标签、正文…" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </div>
+      <button id="theme-toggle" class="icon-btn" type="button" aria-label="切换深浅色模式" title="切换深浅色模式">
+        <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><g stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></g></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.8A8.6 8.6 0 0 1 9.2 3.5a8.8 8.8 0 1 0 11.3 11.3z"/></svg>
+        <span class="icon-label">深色</span>
+      </button>
+      <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航菜单">
+        <span class="burger" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="site-main" tabindex="-1">
+  <div id="view" class="container"></div>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <p>© <span id="year">2026</span> 林序 · 用原生 HTML / CSS / JavaScript 手工搭建</p>
+    <p class="footer-meta">本站为演示用途，所有文章内容均为模拟创作。</p>
+  </div>
+</footer>
+
+<script src="assets/posts.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
