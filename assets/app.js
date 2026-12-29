@@ -5,14 +5,12 @@
   const POSTS = window.BLOG_POSTS || [];
   const CATEGORIES = window.BLOG_CATEGORIES || [];
   const STORAGE_THEME = 'blog-theme';
-  const STORAGE_STATE = 'blog-filter';
 
   const state = {
     query: '',
     category: 'all'
   };
 
-  let internalNav = false;
   let lastRouteKey = '';
 
   /* ---------- 工具函数 ---------- */
@@ -42,12 +40,12 @@
   }
 
   function highlight(text, keyword) {
-    const safe = esc(text);
-    if (!keyword) return safe;
+    if (!keyword) return esc(text);
     const needle = keyword.trim();
-    if (!needle) return safe;
     const pattern = new RegExp('(' + needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
-    return safe.replace(pattern, '<mark>$1</mark>');
+    return text.split(pattern).map((part, i) =>
+      i % 2 ? `<mark>${esc(part)}</mark>` : esc(part)
+    ).join('');
   }
 
   function postMatches(post, keyword) {
@@ -92,8 +90,6 @@
     document.documentElement.setAttribute('data-theme', theme);
     const btn = $('#theme-toggle');
     if (btn) {
-      const label = $('.icon-label', btn);
-      if (label) label.textContent = theme === 'dark' ? '浅色' : '深色';
       btn.setAttribute('aria-label', theme === 'dark' ? '切换到浅色模式' : '切换到深色模式');
       btn.setAttribute('title', theme === 'dark' ? '切换到浅色模式' : '切换到深色模式');
     }
@@ -120,25 +116,12 @@
     return { name: 'notfound', params };
   }
 
-  function buildHash(name, id) {
-    if (name === 'home') return '#/';
-    if (name === 'about') return '#/about';
-    if (name === 'post') return '#/post/' + encodeURIComponent(id);
+  function buildHash(name) {
     const params = new URLSearchParams();
     if (state.category !== 'all') params.set('cat', state.category);
     if (state.query.trim()) params.set('q', state.query.trim());
     const qs = params.toString();
-    return '#/posts' + (qs ? '?' + qs : '');
-  }
-
-  function navTo(name, id) {
-    const target = buildHash(name, id);
-    if (location.hash === target) {
-      route();
-      return;
-    }
-    internalNav = true;
-    location.hash = target;
+    return (name === 'home' ? '#/' : '#/posts') + (qs ? '?' + qs : '');
   }
 
   function setActiveNav(name) {
@@ -154,10 +137,11 @@
   function route() {
     const parsed = parseHash();
 
-    if (parsed.params.has('cat')) state.category = parsed.params.get('cat');
-    else if (parsed.name === 'posts' || parsed.name === 'home') state.category = 'all';
-    if (parsed.params.has('q')) state.query = parsed.params.get('q');
-    else if (parsed.name === 'posts' || parsed.name === 'home') state.query = '';
+    if (parsed.name !== 'post') {
+      const category = parsed.params.get('cat');
+      state.category = CATEGORIES.some(c => c.key === category) ? category : 'all';
+      state.query = parsed.params.get('q') || '';
+    }
 
     syncSearchInput();
     setActiveNav(parsed.name);
@@ -177,32 +161,78 @@
       bindIndexEvents();
     }
 
+    document.title = parsed.name === 'home' ? '林序的技术博客'
+      : ($('h1', view)?.textContent || '页面不存在') + ' · 林序的技术博客';
+    $$('pre', view).forEach(block => { block.tabIndex = 0; });
     const routeKey = parsed.name + '|' + (parsed.id || '');
     if (routeKey !== lastRouteKey) {
       window.scrollTo({ top: 0, behavior: 'auto' });
+      if (lastRouteKey && document.activeElement !== $('#search')) $('#main').focus({ preventScroll: true });
       lastRouteKey = routeKey;
+      view.animate?.([{ opacity: .6 }, { opacity: 1 }], matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220);
     }
   }
 
   /* ---------- 渲染：首页 / 列表 ---------- */
 
+  // 固定种子让山脊与水纹在切换筛选时保持一致。
+  function landscape() {
+    let seed = 318;
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const layers = [
+      [0.17, [158,148,139,144,120,106,113,94,99,83,63,76,56,75,87,101,95,110,115,130,137]],
+      [0.32, [165,157,142,135,121,133,125,130,114,128,118,110,101,90,89,70,87,105,120,135,143]],
+      [0.58, [164,155,151,147,141,137,141,151,144,141,131,136,120,114,120,110,100,110,123,147,150]],
+      [0.84, [174,170,159,155,159,165,164,169,173,170,167,163,151,146,140,134,139,129,138,156,161]]
+    ];
+    let ink = '';
+    for (const [opacity, peaks] of layers) {
+      let line = 'M0 179';
+      let trees = '';
+      let drift = 0;
+      for (let x = 0; x < 520; x++) {
+        const i = Math.floor(x / 26);
+        drift = drift * .89 + (random() - .5) * 4;
+        const y = Math.round(peaks[i] + (peaks[i+1] - peaks[i]) * (x % 26) / 26 + drift);
+        line += `L${x} ${y}`;
+        if (opacity > .5 && random() < .44) {
+          const h = Math.round(2 + random() ** 3 * (opacity > .8 ? 21 : 9));
+          trees += `M${x} ${y+3}l2 -${h} 2 ${h}z`;
+        }
+      }
+      ink += `<path opacity="${opacity}" d="${line}L520 179Z${trees}"/>`;
+    }
+    for (let i = 0; i < 200; i++) {
+      const y = random();
+      const x = Math.round(260 + (random() - .5) * (510 - 180*y));
+      ink += `<rect x="${x}" y="${180 + Math.round(y*y*52)}" width="${Math.round(4+random()*46)}" height="1" opacity="${(.44*(1-y)).toFixed(2)}"/>`;
+    }
+    return `<svg class="landscape" viewBox="0 0 520 240" aria-hidden="true">
+      <defs>
+        <linearGradient id="mist">
+          <stop stop-opacity="0"/><stop offset=".25" stop-opacity="1"/>
+          <stop offset=".79" stop-opacity="1"/><stop offset="1" stop-opacity="0"/>
+        </linearGradient>
+        <mask id="shore" mask-type="alpha"><rect width="520" height="240" fill="url(#mist)"/></mask>
+      </defs>
+      <circle cx="230" cy="79" r="46" fill="var(--sun)"/>
+      <g fill="var(--ink)" mask="url(#shore)">${ink}</g>
+      <path fill="none" stroke="currentColor" stroke-width="1.5" d="M91 76q6 -1 10 4 3 -7 10 -8m7 -14q5 1 7 4 4 -5 9 -5m-3 23q4 -2 7 1 2 -5 7 -6"/>
+    </svg>`;
+  }
+
+  const scenery = landscape();
+  const arrow = '<svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>';
+
   function renderIntro() {
     return `
       <section class="hero" aria-labelledby="hero-title">
-        <div class="hero-avatar" aria-hidden="true">序</div>
         <div class="hero-body">
-          <h1 id="hero-title" class="hero-title">林序</h1>
-          <p class="hero-role">后端工程师 · 工具链爱好者 · 写点关于智能体的笔记</p>
-          <p class="hero-text">
-            我在这里记录工作中踩过的坑、读到的源码，以及那些值得反复推敲的设计取舍。
-            主题集中在 AI 智能体、命令行工具与前端基础设施，力求每篇都能落到「下次怎么做」。
-          </p>
-          <ul class="hero-meta">
-            <li><strong>${POSTS.length}</strong> 篇文章</li>
-            <li><strong>${CATEGORIES.length}</strong> 个分类</li>
-            <li>更新于 ${formatDate(sortedPosts()[0].date)}</li>
-          </ul>
+          <h1 id="hero-title">你好，我是林序<span>。</span></h1>
+          <p>后端工程师，工具链爱好者。<br>在这里记录 AI 智能体、开源工具与编程实践。</p>
+          <a class="more" href="#/about">关于我 ${arrow}</a>
         </div>
+        ${scenery}
       </section>
     `;
   }
@@ -222,31 +252,28 @@
 
   function renderCard(post) {
     const keyword = state.query.trim();
-    const tags = post.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join('');
     return `
       <li class="post-item">
         <article class="post-card">
-          <div class="post-card-head">
-            <span class="post-cat">${esc(categoryName(post.category))}</span>
-            <time class="post-date" datetime="${esc(post.date)}">${formatDate(post.date)}</time>
+          <time datetime="${post.date}">${post.date.replaceAll('-', '.')}</time>
+          <div class="summary">
+            <h3 class="post-title">
+              <a href="#/post/${encodeURIComponent(post.id)}">${highlight(post.title, keyword)}</a>
+            </h3>
+            <p class="post-excerpt">${highlight(post.excerpt, keyword)}</p>
+            <div class="post-card-head">
+              <span class="post-cat">${esc(categoryName(post.category))}</span>
+              <span>${post.readingTime} 分钟阅读</span>
+              <span class="post-tags">${post.tags.map(t => `<span>#${highlight(t, keyword)}</span>`).join('')}</span>
+            </div>
           </div>
-          <h3 class="post-title">
-            <a href="#/post/${encodeURIComponent(post.id)}">${highlight(post.title, keyword)}</a>
-          </h3>
-          <p class="post-excerpt">${highlight(post.excerpt, keyword)}</p>
-          <div class="post-card-foot">
-            <div class="post-tags">${tags}</div>
-            <span class="post-read">${post.readingTime} 分钟阅读</span>
-          </div>
+          ${arrow}
         </article>
       </li>
     `;
   }
 
   function renderIndex(pageName) {
-    const list = filteredPosts();
-    const keyword = state.query.trim();
-
     const head = pageName === 'home' ? renderIntro() : `
       <header class="page-head">
         <h1>全部文章</h1>
@@ -254,9 +281,14 @@
       </header>
     `;
 
-    const status = list.length
-      ? `<p class="result-line">共 <strong>${list.length}</strong> 篇文章${keyword ? `，匹配「${esc(keyword)}」` : ''}${state.category !== 'all' ? `，分类「${esc(categoryName(state.category))}」` : ''}</p>`
-      : '';
+    return head + renderListing(pageName);
+  }
+
+  function renderListing(pageName) {
+    const list = filteredPosts();
+    const keyword = state.query.trim();
+    $('#status').textContent = `找到 ${list.length} 篇文章`;
+    const status = keyword ? `<p class="result-line">「${esc(keyword)}」的搜索结果 · ${list.length} 篇</p>` : '';
 
     const body = list.length
       ? `<ul class="post-list">${list.map(renderCard).join('')}</ul>`
@@ -267,12 +299,11 @@
          </div>`;
 
     return `
-      ${head}
       <section class="listing" aria-labelledby="listing-title">
         <div class="listing-head">
-          <h2 id="listing-title" class="listing-title">${pageName === 'home' ? '文章列表' : '筛选结果'}</h2>
+          <h2 id="listing-title">${pageName === 'home' ? '最新文章' : '文章分类'}</h2>
+          ${renderFilters()}
         </div>
-        ${renderFilters()}
         ${status}
         ${body}
       </section>
@@ -283,7 +314,7 @@
     $$('[data-cat]').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.category = btn.getAttribute('data-cat');
-        resync(true);
+        resync();
       });
     });
     const reset = $('[data-reset]');
@@ -291,25 +322,30 @@
       reset.addEventListener('click', () => {
         state.category = 'all';
         state.query = '';
-        resync(true);
+        resync();
       });
     }
   }
 
-  function resync(updateHash) {
-    const view = $('#view');
+  function resync() {
+    const search = $('#search');
+    const typing = document.activeElement === search;
     const pageName = parseHash().name === 'home' ? 'home' : 'posts';
-    if (updateHash) {
-      const target = buildHash(pageName);
-      if (location.hash !== target) {
-        internalNav = true;
-        location.hash = target;
-      }
+    const target = buildHash(pageName);
+    if (!$('.listing')) {
+      history.pushState(null, '', target);
+      route();
+      return;
     }
-    if (view) {
-      view.innerHTML = renderIndex(pageName);
-      bindIndexEvents();
+    history.replaceState(null, '', target);
+    $('.listing').outerHTML = renderListing(pageName);
+    bindIndexEvents();
+    if (typing) {
+      if (state.query.trim()) $('.listing').scrollIntoView();
+      else window.scrollTo(0, 0);
+    } else {
       syncSearchInput();
+      $('[aria-pressed="true"]').focus({ preventScroll: true });
     }
   }
 
@@ -338,7 +374,7 @@
 
     return `
       <article class="article">
-        <a class="back-link" href="#/posts">← 返回文章列表</a>
+        <a class="back-link" href="${esc(buildHash('posts'))}">← 返回文章列表</a>
         <header class="article-head">
           <div class="post-card-head">
             <span class="post-cat">${esc(categoryName(post.category))}</span>
@@ -370,7 +406,7 @@
   function renderAbout() {
     return `
       <section class="hero about-hero" aria-labelledby="about-title">
-        <div class="hero-avatar" aria-hidden="true">序</div>
+
         <div class="hero-body">
           <h1 id="about-title" class="hero-title">关于我</h1>
           <p class="hero-role">后端工程师，七年经验，主要写 Go 和 TypeScript</p>
@@ -382,6 +418,7 @@
             这个博客没有评论区，也不打算加。如果一篇文章能让你少踩一个坑，它的目的就达到了。
           </p>
         </div>
+        ${scenery}
       </section>
 
       <section class="about-grid">
@@ -433,27 +470,17 @@
   function bindSearch() {
     const input = $('#search');
     if (!input) return;
-    let timer = null;
-
     input.addEventListener('input', () => {
       state.query = input.value;
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const pageName = parseHash().name === 'home' ? 'home' : 'posts';
-        const target = buildHash(pageName);
-        if (location.hash !== target) {
-          internalNav = true;
-          location.hash = target;
-        }
-        resync(false);
-      }, 120);
+      resync();
     });
 
     input.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') {
+        if (!state.query) return;
         input.value = '';
         state.query = '';
-        resync(true);
+        resync();
         input.blur();
       }
     });
@@ -474,15 +501,21 @@
     const nav = $('#site-nav');
     if (!btn || !nav) return;
 
-    btn.addEventListener('click', () => {
-      const open = nav.classList.toggle('is-open');
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
+    function setMenu(open) {
+      nav.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      btn.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+      if (open) $('a', nav).focus();
+    }
 
-    nav.addEventListener('click', (ev) => {
-      if (ev.target.closest('a')) {
-        nav.classList.remove('is-open');
-        btn.setAttribute('aria-expanded', 'false');
+    btn.addEventListener('click', () => setMenu(!nav.classList.contains('is-open')));
+    document.addEventListener('click', event => {
+      if (nav.classList.contains('is-open') && !btn.contains(event.target)) setMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+        setMenu(false);
+        btn.focus();
       }
     });
   }
@@ -501,19 +534,13 @@
     bindSearch();
     bindMenu();
 
-    window.addEventListener('hashchange', () => {
-      if (internalNav) {
-        internalNav = false;
-        return;
-      }
-      route();
+    $('.skip-link').addEventListener('click', event => {
+      event.preventDefault();
+      $('#main').focus();
+      window.scrollTo(0, 0);
     });
-
-    if (!location.hash) {
-      internalNav = true;
-      location.replace('#/');
-    }
-
+    window.addEventListener('hashchange', route);
+    if (!location.hash) history.replaceState(null, '', '#/');
     route();
   }
 

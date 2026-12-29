@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>林序的技术博客</title>
 <meta name="description" content="林序的个人技术博客：AI 智能体、开源工具、编程实践与科技观察。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23bd452d'/><path d='M15 65L40 32L65 65M53 49L64 36L85 65' fill='none' stroke='white' stroke-width='7'/></svg>">
 <link rel="stylesheet" href="assets/styles.css">
 </head>
 <body>
@@ -13,9 +13,12 @@
 
 <header class="site-header">
   <div class="container header-inner">
-    <a class="brand" href="#/" data-route="home">
-      <span class="brand-mark" aria-hidden="true">序</span>
-      <span class="brand-name">林序的技术博客</span>
+    <a class="brand" aria-label="林序的博客首页" href="#/" data-route="home">
+      <svg width="37" height="35" viewBox="0 0 40 36" aria-hidden="true">
+        <circle cx="27" cy="9" r="6" fill="var(--accent)"/>
+        <path fill="currentColor" d="M0 30 15 6l15 24h-6L15 15 6 30zm11 0 4-7 4 7zm21 0-7-11 3-4 10 15z"/>
+      </svg>
+      <span class="brand-name">林序的博客</span>
     </a>
 
     <nav class="site-nav" id="site-nav" aria-label="主导航">
@@ -25,15 +28,16 @@
     </nav>
 
     <div class="header-tools">
-      <div class="search-box">
+      <div class="search-box" role="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
         <label class="visually-hidden" for="search">搜索文章</label>
-        <input id="search" type="search" placeholder="搜索标题、标签、正文…" autocomplete="off" spellcheck="false">
-        <kbd>/</kbd>
+        <input id="search" type="search" placeholder="搜索文章" autocomplete="off" spellcheck="false">
+        <kbd aria-hidden="true">/</kbd>
       </div>
       <button id="theme-toggle" class="icon-btn" type="button" aria-label="切换深浅色模式" title="切换深浅色模式">
         <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><g stroke-linecap="round"><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></g></svg>
         <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.8A8.6 8.6 0 0 1 9.2 3.5a8.8 8.8 0 1 0 11.3 11.3z"/></svg>
-        <span class="icon-label">深色</span>
+
       </button>
       <button id="menu-toggle" class="icon-btn menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="打开导航菜单">
         <span class="burger" aria-hidden="true"></span>
@@ -42,6 +46,7 @@
   </div>
 </header>
 
+<div class="visually-hidden" id="status" role="status"></div>
 <main id="main" class="site-main" tabindex="-1">
   <div id="view" class="container"></div>
 </main>
